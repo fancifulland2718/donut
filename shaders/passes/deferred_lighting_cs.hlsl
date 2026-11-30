@@ -92,7 +92,9 @@ void main(int2 i_globalIdx : SV_DispatchThreadID)
     float coatWeight = GetClearcoatWeight(surfaceMaterial, viewIncident);
     float3 coatTerm = 0;
     float3 diffuseTerm = t_AreaDiffuse.Load(int3(pixelPosition, 0)).rgb;
-    float3 specularTerm = t_AreaSpecular.Load(int3(pixelPosition, 0)).rgb;
+    float3 areaSpecular = t_AreaSpecular.Load(int3(pixelPosition, 0)).rgb;
+    bool layeredArea = coatWeight > 0 && g_Deferred.areaSpecularIncludesClearcoat != 0;
+    float3 specularTerm = layeredArea ? 0 : areaSpecular;
     float angle = GetRandom(i_globalIdx.xy + g_Deferred.randomOffset);
     float2 sincos = float2(sin(angle), cos(angle));
 
@@ -288,6 +290,8 @@ void main(int2 i_globalIdx : SV_DispatchThreadID)
     
     if (coatWeight > 0)
         outputColor = lerp(outputColor, coatTerm, coatWeight);
+    if (layeredArea)
+        outputColor += areaSpecular;
 
     u_Output[pixelPosition] = float4(outputColor, 0);
 }
